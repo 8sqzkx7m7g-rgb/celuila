@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>PDF Responsive</title>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.min.js"></script>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #f0f0f0; }
+    #pdfViewer { width: 100%; height: 100vh; overflow-y: auto; text-align: center; }
+    canvas { margin: 10px auto; display: block; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+    a.download-btn {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #007bff;
+      color: white;
+      padding: 10px 15px;
+      text-decoration: none;
+      border-radius: 5px;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+  <a class="download-btn" href="edouard.dupont.pdf" download>Télécharger le PDF</a>
+  <div id="pdfViewer"></div>
+
+  <script>
+    const url = 'edouard.dupont.pdf';
+    const container = document.getElementById('pdfViewer');
+
+    // Config PDF.js
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.9.179/pdf.worker.min.js';
+
+    pdfjsLib.getDocument(url).promise.then(pdf => {
+      for(let pageNum = 1; pageNum <= pdf.numPages; pageNum++){
+        pdf.getPage(pageNum).then(page => {
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          container.appendChild(canvas);
+
+          // Calcul dynamique du scale pour adapter à la largeur du conteneur
+          const viewport = page.getViewport({scale: 1});
+          const scale = container.clientWidth / viewport.width;
+          const scaledViewport = page.getViewport({scale: scale});
+
+          canvas.width = scaledViewport.width;
+          canvas.height = scaledViewport.height;
+
+          page.render({canvasContext: context, viewport: scaledViewport});
+        });
+      }
+    });
+
+    // Re-render au resize pour que le PDF reste responsive
+    window.addEventListener('resize', () => {
+      container.innerHTML = ''; // vide le conteneur
+      pdfjsLib.getDocument(url).promise.then(pdf => {
+        for(let pageNum = 1; pageNum <= pdf.numPages; pageNum++){
+          pdf.getPage(pageNum).then(page => {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            container.appendChild(canvas);
+
+            const viewport = page.getViewport({scale: 1});
+            const scale = container.clientWidth / viewport.width;
+            const scaledViewport = page.getViewport({scale: scale});
+
+            canvas.width = scaledViewport.width;
+            canvas.height = scaledViewport.height;
+
+            page.render({canvasContext: context, viewport: scaledViewport});
+          });
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
